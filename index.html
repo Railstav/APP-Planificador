@@ -995,6 +995,19 @@
       if (num >= 9101 && num <= 9106) return 'S.9100';
       return 'S.8100x4';
     }
+	
+	function getValidScheduledDate(train, revCalc, primaryCalc) {
+      if (!revCalc) return null;
+      const candidate = (train.scheduledDates && train.scheduledDates[revCalc.rev]) ||
+                        (primaryCalc && revCalc.rev === primaryCalc.rev && train.scheduledDate) ||
+                        null;
+      if (!candidate) return null;
+      // Descartar automáticamente si es anterior o igual a la última intervención efectiva
+      if (revCalc.effDateStr && parseISODateOnly(candidate).getTime() <= parseISODateOnly(revCalc.effDateStr).getTime()) {
+        return null;
+      }
+      return candidate;
+    }
 
     function calculateTrain(train, refDateStr) {
       const plan = normativa[train.serie] || normativa['S.8100x4'];
@@ -1141,10 +1154,9 @@
       // Ordenar todas las intervenciones calculadas por fecha límite nominal ascendente
       allCalcs.sort((a, b) => parseISODateOnly(a.dateLimNom).getTime() - parseISODateOnly(b.dateLimNom).getTime());
 
-      const scheduledDate = (nextDueCalc && train.scheduledDates && train.scheduledDates[nextDueCalc.rev])
-        || train.scheduledDate
-        || nextDueCalc?.effDueDate
-        || refDateStr;
+      const scheduledDate = getValidScheduledDate(train, nextDueCalc, nextDueCalc)
+      || nextDueCalc?.effDueDate
+      || refDateStr;
 
       let status = 'OPERATIVA';
       let statusLabel = '✅ En Regla';
@@ -1251,7 +1263,7 @@
           const endDateStr = document.getElementById('gantt-end-date')?.value || addDays(refDate, 50);
           const hasRevInRange = t.calcs && t.calcs.some(c => {
             if (!selectedRevs.includes(c.rev)) return false;
-            const schedDate = (t.scheduledDates && t.scheduledDates[c.rev]) || (c.rev === t.calc?.rev && t.scheduledDate) || c.effDueDate;
+            const schedDate = getValidScheduledDate(t, c, t.calc) || c.effDueDate;
             return schedDate >= startDateStr && schedDate <= endDateStr;
           });
           if (!hasRevInRange) return false;
@@ -1517,9 +1529,7 @@
           }
 
           revsToDisplay.forEach(c => {
-            const schedDateForRev = (t.scheduledDates && t.scheduledDates[c.rev]) || 
-                                    (c.rev === t.calc?.rev && t.scheduledDate) || 
-                                    c.effDueDate;
+            const schedDateForRev = getValidScheduledDate(t, c, t.calc) || c.effDueDate;
             const schedDaysFromStart = diffDays(schedDateForRev, startDateStr);
 
             if (dIdx === schedDaysFromStart) {
@@ -1685,9 +1695,7 @@
 
       const c = calculateTrain(train, refDate);
       const revData = (c.calcs || []).find(x => x.rev === rev) || c.calc;
-      const currentRevSched = (train.scheduledDates && train.scheduledDates[rev]) || 
-                              (rev === c.calc?.rev && train.scheduledDate) || 
-                              revData?.effDueDate || refDate;
+      const currentRevSched = getValidScheduledDate(train, revData, c.calc) || revData?.effDueDate || refDate;
 
       document.getElementById('click-unit-name').textContent = formatUnitDisplay(unit);
       document.getElementById('click-comp-info').textContent = train.composition || COMPOSICIONES[unit] || '-';
@@ -1749,6 +1757,9 @@
         targetLvl.absorbs.forEach(lowerCode => {
           train.hist[lowerCode] = { km: execOdo, date: refDate };
           if (train.scheduledDates) delete train.scheduledDates[lowerCode];
+          if (calcTrain.calc && lowerCode === calcTrain.calc.rev) {
+            train.scheduledDate = null;
+          }
         });
       }
 
@@ -1885,6 +1896,7 @@
           if (!train) return;
           if (!train.hist) train.hist = {};
 
+          let unitChanged = false;
           const inputs = tr.querySelectorAll('input.mat-cell');
           inputs.forEach(inp => {
             const rev = inp.getAttribute('data-rev');
@@ -1893,12 +1905,25 @@
 
             if (!train.hist[rev]) train.hist[rev] = { km: null, date: null };
             if (field === 'km') {
-              train.hist[rev].km = val ? parseInt(val, 10) : null;
+              const prevKm = (train.hist[rev].km !== null && train.hist[rev].km !== undefined && train.hist[rev].km !== '')
+                ? Number(train.hist[rev].km)
+                : null;
+              const parsedKm = val !== '' ? parseInt(val, 10) : null;
+              const newKm = (parsedKm !== null && !Number.isNaN(parsedKm)) ? parsedKm : null;
+              if (prevKm !== newKm) unitChanged = true;
+              train.hist[rev].km = newKm;
             } else {
-              train.hist[rev].date = val || null;
+              const prevDate = train.hist[rev].date || null;
+              const newDate = val || null;
+              if (prevDate !== newDate) unitChanged = true;
+              train.hist[rev].date = newDate;
             }
           });
-          train.scheduledDate = null;
+
+          if (unitChanged) {
+            train.scheduledDate = null;
+            train.scheduledDates = {};
+          }
         });
       };
 
@@ -1907,7 +1932,7 @@
 
       saveState();
       renderMatrixView();
-      showToast('Matriz de revisiones guardada y ciclos anidados recalculados.');
+      showToast('Matriz de revisiones guardada y bloques del Gantt recolocados.');
     }
 
     function openPasteSeriesModal(type) {
@@ -1960,6 +1985,7 @@
           }
         }
         train.scheduledDate = null;
+		train.scheduledDates = {};
         count++;
       });
 
@@ -2314,6 +2340,7 @@
                   if (row[3]) train.date = parseDateFlexible(row[3]);
                   if (row[4]) train.rate = parseInt(row[4], 10) || train.rate;
                   train.scheduledDate = row[5] ? parseDateFlexible(row[5]) : null;
+				  train.scheduledDates = {};
                 }
                 updatedCount++;
               }
@@ -2398,8 +2425,7 @@
 
       sortedFleet.forEach(t => {
         const calcObj = calculateTrain(t, refDate);
-        const manualRevDate = (calcObj.calc && t.scheduledDates) ? t.scheduledDates[calcObj.calc.rev] : null;
-        const schedGantt = manualRevDate || t.scheduledDate || '';
+        const schedGantt = getValidScheduledDate(t, calcObj.calc, calcObj.calc) || '';
 
         flotaRows.push([
           t.unit,
