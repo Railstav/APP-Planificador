@@ -543,17 +543,84 @@
           </div>
         </div>
 
-        <!-- Google Drive Config -->
-        <div class="bg-slate-950 p-5 rounded-xl border border-emerald-800/60 space-y-3 shadow-inner">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-              <i class="ph-bold ph-cloud"></i> Conexión Nube Google Sheets (Google Apps Script Web App Endpoint)
+        <!-- Google Drive Config & Seguridad -->
+        <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 shadow-inner">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-black text-white flex items-center gap-2">
+              <i class="ph-bold ph-shield-check text-emerald-400 text-lg"></i>
+              Sincronización y Seguridad Google Sheets (Drive)
             </h3>
-            <span class="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-bold">railstav@gmail.com</span>
+            <span id="drive-mode-pill" class="text-[11px] bg-slate-900 text-amber-300 border border-amber-700/60 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 w-fit">
+              <i class="ph-bold ph-lock-simple"></i> Modo Solo Lectura
+            </span>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">URL de Implementación de Apps Script:</label>
-            <input type="text" id="cfg-appscript-url" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-emerald-300 font-mono focus:outline-none focus:border-emerald-500">
+
+          <!-- Banner de estado de conexión -->
+          <div id="drive-status-banner" class="p-3.5 rounded-xl border border-amber-800/60 bg-amber-950/25 space-y-1">
+            <div id="drive-status-title" class="text-xs font-black text-amber-300">Modo Solo Lectura / Local (Escritura Bloqueada)</div>
+            <p id="drive-status-desc" class="text-[11px] text-slate-300">
+              Cualquier usuario puede consultar y descargar datos desde Drive. Para subir cambios a la hoja introduce tu token secreto en este navegador.
+            </p>
+          </div>
+
+          <!-- Campos URL y Token -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-appscript-url" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                URL Web App de Google Apps Script
+              </label>
+              <input type="text" id="cfg-appscript-url" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-emerald-300 font-mono focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div>
+              <label for="cfg-drive-token" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                Token Secreto de Acceso (solo guardado en este navegador)
+              </label>
+              <div class="relative">
+                <input type="password" id="cfg-drive-token" autocomplete="off" placeholder="Introduce tu token privado para habilitar escritura..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 pr-10 text-xs text-white font-mono focus:outline-none focus:border-cyan-500">
+                <button type="button" onclick="toggleTokenVisibility()" title="Mostrar / ocultar token" class="absolute right-2.5 top-2 text-slate-400 hover:text-white p-0.5">
+                  <i id="cfg-token-eye-icon" class="ph-bold ph-eye text-base"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Protección contra clic accidental propio -->
+          <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none w-fit">
+            <input type="checkbox" id="cfg-confirm-before-push" onchange="toggleConfirmBeforePush(this.checked)" class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
+            <span>Pedir confirmación antes de sobrescribir datos en Google Sheets (anti-errores)</span>
+          </label>
+
+          <!-- Botones de control de acceso -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button type="button" onclick="lockDriveWriteMode()" class="px-4 py-2 rounded-xl bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/70 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="ph-bold ph-lock-simple"></i> Volver a Solo Lectura (Borrar Token)
+            </button>
+            <button type="button" onclick="saveAndVerifyDriveConnection()" id="btn-verify-drive" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black transition shadow-lg shadow-cyan-500/20 flex items-center gap-1.5">
+              <i class="ph-bold ph-plugs-connected text-sm"></i> Guardar y Probar Conexión
+            </button>
+          </div>
+
+          <!-- Acciones de sincronización con Drive -->
+          <div class="border-t border-slate-800 pt-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+              <div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Estado de hoja en Drive</div>
+                <div class="text-xs font-mono font-bold text-white mt-0.5">Última sync: <span id="drive-last-sync">--:--:--</span></div>
+              </div>
+              <span id="drive-units-badge" class="text-[11px] bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 px-3 py-1 rounded-lg font-mono font-bold w-fit">
+                Drive: -- Uds.
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onclick="syncFromGoogleSheets()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                <i class="ph-bold ph-cloud-arrow-down text-emerald-400 text-sm"></i> Descargar desde Sheets
+              </button>
+              <button type="button" onclick="syncToGoogleSheets()" id="btn-config-push-drive" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                <i class="ph-bold ph-lock-simple text-amber-400 text-sm"></i> Subir Flota Local a Sheets (<span id="btn-push-units-count">30</span> Uds.)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -945,11 +1012,16 @@
       } catch (e) {}
     }
 
-    let defaultAppsScriptUrl = 'https://script.google.com/macros/s/AKfycbwyb3jEKGxnM9FgMGEwTputqLgPRvvT8BYSp797CjLRP5VW5qBSVzZ6l9dzbIrU7407/exec';
+    let defaultAppsScriptUrl = 'https://script.google.com/macros/s/AKfycbxIOgWxO68ETeMHkAELnS6gW1amzZQKxGCwb7XXRflrPEUxAIo8g4qrDc0fdspQxr4x/exec';
 
     let normativa = safeGetStorage('sfm_normativa_v5_pro', DEFAULT_NORMATIVA);
     let fleet = safeGetStorage('sfm_fleet_v5_pro', DEFAULT_FLEET);
     let appsScriptUrl = safeGetStorageString('sfm_apps_script_url_v5', defaultAppsScriptUrl);
+	let driveWriteToken = safeGetStorageString('sfm_drive_write_token_v5', '');
+    let driveTokenVerified = safeGetStorage('sfm_drive_token_verified_v5', false);
+    let driveConfirmBeforePush = safeGetStorage('sfm_drive_confirm_push_v5', true);
+    let driveLastSync = safeGetStorageString('sfm_drive_last_sync_v5', '--:--:--');
+    let driveUnitsCount = safeGetStorage('sfm_drive_units_count_v5', null);
 
     let currentMainTab = 'gantt';
     let currentGanttSeries = 'ALL';
@@ -2258,6 +2330,11 @@
       const seriesKeys = Object.keys(normativa);
 
       document.getElementById('cfg-appscript-url').value = appsScriptUrl;
+	  const tokenInput = document.getElementById('cfg-drive-token');
+      if (tokenInput) tokenInput.value = driveWriteToken;
+      const confirmChk = document.getElementById('cfg-confirm-before-push');
+      if (confirmChk) confirmChk.checked = !!driveConfirmBeforePush;
+      updateDriveSecurityUI();
 
       pillsContainer.innerHTML = seriesKeys.map(k => {
         const s = normativa[k];
@@ -2306,6 +2383,22 @@
         appsScriptUrl = newUrl;
         safeSetStorage('sfm_apps_script_url_v5', appsScriptUrl);
       }
+	  
+	  const tokenEl = document.getElementById('cfg-drive-token');
+      if (tokenEl) {
+        const cleanToken = tokenEl.value.trim();
+        if (cleanToken !== driveWriteToken) {
+          driveWriteToken = cleanToken;
+          driveTokenVerified = false;
+          if (cleanToken) {
+            safeSetStorage('sfm_drive_write_token_v5', cleanToken);
+          } else {
+            try { localStorage.removeItem('sfm_drive_write_token_v5'); } catch (e) {}
+          }
+          safeSetStorage('sfm_drive_token_verified_v5', false);
+        }
+      }
+      updateDriveSecurityUI();
 
       const activePlan = normativa[configActiveSeries];
       if (!activePlan) return;
@@ -2431,6 +2524,188 @@
       renderConfigView();
       showToast('Nueva serie ' + code + ' agregada.');
     }
+	
+	function isDriveWriteEnabled() {
+      return Boolean(driveWriteToken && driveWriteToken.trim().length > 0);
+    }
+
+    function toggleTokenVisibility() {
+      const inp = document.getElementById('cfg-drive-token');
+      const icon = document.getElementById('cfg-token-eye-icon');
+      if (!inp || !icon) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'ph-bold ph-eye-slash text-base';
+      } else {
+        inp.type = 'password';
+        icon.className = 'ph-bold ph-eye text-base';
+      }
+    }
+
+    function toggleConfirmBeforePush(checked) {
+      driveConfirmBeforePush = !!checked;
+      safeSetStorage('sfm_drive_confirm_push_v5', driveConfirmBeforePush);
+      showToast(driveConfirmBeforePush
+        ? 'Confirmación anti-errores activada antes de escribir en Drive.'
+        : 'Confirmación previa desactivada (subida directa con token).');
+    }
+
+    function updateDriveSecurityUI() {
+      const enabled = isDriveWriteEnabled();
+
+      // 1. Botón superior de cabecera
+      const topBtn = document.getElementById('btn-save-drive-top');
+      if (topBtn) {
+        if (enabled) {
+          topBtn.className = 'flex items-center gap-1.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg shadow-teal-600/25 transition border border-teal-400/30';
+          topBtn.title = 'Escritura autorizada. Guardar cambios de la app en Google Sheets';
+          topBtn.innerHTML = '<i class="ph-bold ph-cloud-arrow-up text-base"></i><span>Guardar en Drive</span>';
+        } else {
+          topBtn.className = 'flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-2 rounded-xl font-bold text-xs transition border border-slate-700';
+          topBtn.title = 'Escritura bloqueada (Modo Solo Lectura). Introduce tu token en Configuración de Flotas';
+          topBtn.innerHTML = '<i class="ph-bold ph-lock-simple text-amber-400 text-base"></i><span>Solo Lectura</span>';
+        }
+      }
+
+      // 2. Elementos del panel en Configuración de Flotas
+      const pill = document.getElementById('drive-mode-pill');
+      const banner = document.getElementById('drive-status-banner');
+      const title = document.getElementById('drive-status-title');
+      const desc = document.getElementById('drive-status-desc');
+      const pushBtn = document.getElementById('btn-config-push-drive');
+      const syncTimeEl = document.getElementById('drive-last-sync');
+      const unitsBadge = document.getElementById('drive-units-badge');
+
+      if (syncTimeEl) syncTimeEl.textContent = driveLastSync || '--:--:--';
+      if (unitsBadge) {
+        unitsBadge.textContent = (driveUnitsCount !== null && driveUnitsCount !== undefined)
+          ? `Drive: ${driveUnitsCount} Uds.`
+          : `Local: ${fleet.length} Uds.`;
+      }
+
+      if (pill && banner && title && desc) {
+        if (enabled && driveTokenVerified) {
+          pill.className = 'text-[11px] bg-emerald-950/90 text-emerald-300 border border-emerald-600/70 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 w-fit';
+          pill.innerHTML = '<i class="ph-bold ph-check-circle"></i> Escritura Verificada';
+          banner.className = 'p-3.5 rounded-xl border border-emerald-700/60 bg-emerald-950/30 space-y-1';
+          title.className = 'text-xs font-black text-emerald-300';
+          title.textContent = 'Conectado a Google Sheets (Drive) · Escritura Autorizada';
+          desc.textContent = 'Token verificado en este navegador. Lectura abierta (doGet) y escritura protegida por clave (doPost).';
+        } else if (enabled) {
+          pill.className = 'text-[11px] bg-cyan-950/90 text-cyan-300 border border-cyan-600/70 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 w-fit';
+          pill.innerHTML = '<i class="ph-bold ph-key"></i> Token Guardado (Sin Verificar)';
+          banner.className = 'p-3.5 rounded-xl border border-cyan-800/60 bg-cyan-950/25 space-y-1';
+          title.className = 'text-xs font-black text-cyan-300';
+          title.textContent = 'Token configurado localmente · Pendiente de comprobación';
+          desc.textContent = 'Pulsa "Guardar y Probar Conexión" para confirmar que tu token coincide con Google Apps Script.';
+        } else {
+          pill.className = 'text-[11px] bg-slate-900 text-amber-300 border border-amber-700/60 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 w-fit';
+          pill.innerHTML = '<i class="ph-bold ph-lock-simple"></i> Modo Solo Lectura';
+          banner.className = 'p-3.5 rounded-xl border border-amber-800/60 bg-amber-950/25 space-y-1';
+          title.className = 'text-xs font-black text-amber-300';
+          title.textContent = 'Modo Solo Lectura / Local (Escritura Bloqueada)';
+          desc.textContent = 'Cualquier usuario puede consultar y descargar datos desde Drive. Para subir cambios introduce tu token secreto en este navegador.';
+        }
+      }
+
+      if (pushBtn) {
+        if (enabled) {
+          pushBtn.className = 'px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black transition shadow-lg shadow-cyan-500/20 flex items-center gap-1.5';
+          pushBtn.innerHTML = `<i class="ph-bold ph-cloud-arrow-up text-sm"></i> Subir Flota Local a Sheets (${fleet.length} Uds.)`;
+        } else {
+          pushBtn.className = 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5';
+          pushBtn.innerHTML = `<i class="ph-bold ph-lock-simple text-amber-400 text-sm"></i> Subir Bloqueado · Solo Lectura (${fleet.length} Uds.)`;
+        }
+      }
+    }
+
+    function lockDriveWriteMode() {
+      driveWriteToken = '';
+      driveTokenVerified = false;
+      try { localStorage.removeItem('sfm_drive_write_token_v5'); } catch (e) {}
+      safeSetStorage('sfm_drive_token_verified_v5', false);
+      const tokenEl = document.getElementById('cfg-drive-token');
+      if (tokenEl) tokenEl.value = '';
+      updateDriveSecurityUI();
+      showToast('🔒 Modo Solo Lectura activado. Token eliminado de este navegador.');
+    }
+
+    function saveAndVerifyDriveConnection() {
+      const urlInput = document.getElementById('cfg-appscript-url');
+      const tokenInput = document.getElementById('cfg-drive-token');
+      const url = (urlInput?.value || appsScriptUrl || '').trim();
+      const token = (tokenInput?.value || '').trim();
+
+      if (!url) {
+        showToast('Introduce primero la URL de implementación de Google Apps Script.', true);
+        return;
+      }
+
+      appsScriptUrl = url;
+      driveWriteToken = token;
+      safeSetStorage('sfm_apps_script_url_v5', appsScriptUrl);
+      if (token) {
+        safeSetStorage('sfm_drive_write_token_v5', token);
+      } else {
+        try { localStorage.removeItem('sfm_drive_write_token_v5'); } catch (e) {}
+      }
+
+      // Si no hay token, verificamos al menos la conexión de lectura (doGet)
+      if (!token) {
+        driveTokenVerified = false;
+        safeSetStorage('sfm_drive_token_verified_v5', false);
+        updateDriveSecurityUI();
+        showToast('⌛ Probando conexión de solo lectura (doGet)...');
+
+        fetch(url)
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.status === 'success') {
+              driveLastSync = new Date().toLocaleTimeString('es-ES');
+              if (typeof data.unidadesDrive === 'number') driveUnitsCount = data.unidadesDrive;
+              saveState();
+              updateDriveSecurityUI();
+              showToast('✅ Lectura desde Drive verificada. Modo Solo Lectura activo (sin token).');
+            } else {
+              showToast('⚠️ Error al leer desde Drive: ' + (data?.message || 'Respuesta inválida'), true);
+            }
+          })
+          .catch(() => showToast('❌ No se pudo contactar con la URL de Apps Script.', true));
+        return;
+      }
+
+      // Si hay token, verificamos la autorización contra doPost sin tocar ninguna celda
+      showToast('⌛ Verificando URL y token secreto contra Google Drive...');
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'verify', token: token })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.status === 'success' && data.authorized) {
+          driveTokenVerified = true;
+          driveLastSync = new Date().toLocaleTimeString('es-ES');
+          if (typeof data.unidadesDrive === 'number') driveUnitsCount = data.unidadesDrive;
+          safeSetStorage('sfm_drive_token_verified_v5', true);
+          saveState();
+          updateDriveSecurityUI();
+          showToast('✅ Conexión verificada. Escritura en Google Sheets autorizada.');
+        } else {
+          driveTokenVerified = false;
+          safeSetStorage('sfm_drive_token_verified_v5', false);
+          updateDriveSecurityUI();
+          showToast('🔒 ' + (data?.message || 'Token rechazado por Google Apps Script.'), true);
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        driveTokenVerified = false;
+        safeSetStorage('sfm_drive_token_verified_v5', false);
+        updateDriveSecurityUI();
+        showToast('❌ Error verificando el token. Revisa la URL y que hayas desplegado una Nueva versión.', true);
+      });
+    }
 
     function syncFromGoogleSheets() {
       const url = document.getElementById('cfg-appscript-url')?.value || appsScriptUrl;
@@ -2513,7 +2788,10 @@
 
             procesarMatrizHist(rawCorto);
             procesarMatrizHist(rawLargo);
-
+			
+			driveLastSync = new Date().toLocaleTimeString('es-ES');
+            driveUnitsCount = (typeof data.unidadesDrive === 'number') ? data.unidadesDrive : updatedCount;
+            updateDriveSecurityUI();
             saveState();
             renderApp();
             showToast('✅ Sincronizado con Google Drive: ' + updatedCount + ' unidades procesadas.');
@@ -2528,14 +2806,39 @@
     }
 
     function syncToGoogleSheets() {
-      const url = document.getElementById('cfg-appscript-url')?.value || appsScriptUrl;
+      if (!isDriveWriteEnabled()) {
+        showToast('🔒 Modo Solo Lectura: introduce tu Token Secreto en Configuración de Flotas para poder guardar en Drive.', true);
+        if (currentMainTab !== 'config') {
+          switchMainTab('config');
+        }
+        return;
+      }
+
+      if (driveConfirmBeforePush) {
+        showConfirmModal(
+          '¿Guardar cambios en Google Drive?',
+          `Se actualizarán las hojas Estado_Flota, Ciclo_Corto_IM y Ciclo_Largo_RG con tus datos locales (${fleet.length} unidades).`,
+          () => executePushToGoogleSheets()
+        );
+      } else {
+        executePushToGoogleSheets();
+      }
+    }
+
+    function executePushToGoogleSheets() {
+      const url = (document.getElementById('cfg-appscript-url')?.value || appsScriptUrl || '').trim();
+      const token = (driveWriteToken || '').trim();
+      if (!token) {
+        showToast('🔒 Token ausente. Operación cancelada.', true);
+        return;
+      }
+
       showToast('📤 Guardando datos en Google Drive...');
 
       const refDate = document.getElementById('ref-date')?.value || new Date().toISOString().split('T')[0];
       let sortedFleet = [...fleet];
       sortedFleet.sort((a, b) => unitToNumber(a.unit) - unitToNumber(b.unit));
 
-      // Recolectar dinámicamente todos los códigos de Ciclo Corto y Ciclo Largo de las series activas
       const cortoCodes = [];
       const largoCodes = [];
       Object.values(normativa).forEach(plan => {
@@ -2548,7 +2851,6 @@
         });
       });
 
-      // Fila 0 de cabeceras obligatoria para actualizarMatrizPorCabeceras en Code.gs
       const headerFlota = ['Unidad', 'Serie', 'Odometro', 'FechaRegistro', 'RitmoRodaje', 'FechaPlanificadaGantt'];
       const headerCorto = ['Unidad'];
       cortoCodes.forEach(code => { headerCorto.push(`${code}_Km`, `${code}_Fecha`); });
@@ -2591,6 +2893,7 @@
 
       const payload = {
         action: 'update',
+        token: token,
         flota: flotaRows,
         cicloCorto: cortoRows,
         cicloLargo: largoRows
@@ -2604,14 +2907,25 @@
       .then(res => res.json())
       .then(data => {
         if (data && data.status === 'error') {
-          showToast('⚠️ Error en Google Sheets: ' + data.message, true);
+          if (data.code === 'UNAUTHORIZED') {
+            driveTokenVerified = false;
+            safeSetStorage('sfm_drive_token_verified_v5', false);
+            updateDriveSecurityUI();
+          }
+          showToast('🔒 ' + data.message, true);
         } else {
+          driveTokenVerified = true;
+          driveLastSync = new Date().toLocaleTimeString('es-ES');
+          if (typeof data?.unidadesDrive === 'number') driveUnitsCount = data.unidadesDrive;
+          safeSetStorage('sfm_drive_token_verified_v5', true);
+          saveState();
+          updateDriveSecurityUI();
           showToast('✅ Datos y matrices completas guardadas con éxito en Google Drive.');
         }
       })
       .catch(err => {
-        console.warn(err);
-        showToast('✅ Petición despachada hacia Google Drive.');
+        console.error(err);
+        showToast('❌ Error de comunicación al guardar en Google Drive.', true);
       });
     }
 
@@ -2619,6 +2933,9 @@
       safeSetStorage('sfm_normativa_v5_pro', normativa);
       safeSetStorage('sfm_fleet_v5_pro', fleet);
       safeSetStorage('sfm_apps_script_url_v5', appsScriptUrl);
+	  safeSetStorage('sfm_drive_confirm_push_v5', !!driveConfirmBeforePush);
+      safeSetStorage('sfm_drive_last_sync_v5', driveLastSync);
+      safeSetStorage('sfm_drive_units_count_v5', driveUnitsCount);
     }
 
     function promptResetDefaults() {
@@ -2719,6 +3036,7 @@
         refInput.value = new Date().toISOString().split('T')[0];
       }
       renderApp();
+      updateDriveSecurityUI();
     });
   </script>
 </body>
