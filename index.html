@@ -330,7 +330,7 @@
       </section>
 
       <section class="bg-slate-900/90 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
-        <div class="px-5 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="px-5 py-3.5 bg-slate-900 border-b border-slate-800 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-cyan-600/20 text-cyan-400 flex items-center justify-center font-bold">
               <i class="ph-bold ph-list-numbers text-lg"></i>
@@ -340,28 +340,50 @@
               <p class="text-xs text-slate-400">Fórmula: Lo que antes cumpla entre Odómetro Proyectado vs. Días de Calendario</p>
             </div>
           </div>
-          <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-slate-700 transition font-medium">
-            <i class="ph-bold ph-download-simple"></i> Exportar CSV
-          </button>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+              <i class="ph-bold ph-arrows-down-up text-cyan-400 text-xs"></i>
+              <label for="audit-sort-select" class="text-[11px] text-slate-400 font-semibold">Ordenar por:</label>
+              <select id="audit-sort-select" onchange="setAuditSort(this.value)" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-white font-semibold focus:outline-none focus:border-brand-500">
+                <option value="unit">Unidad</option>
+                <option value="effDays">Días Restantes</option>
+                <option value="dateLimNom">Fecha Lím. Nominal</option>
+                <option value="dateLimTol">Fecha Lím. Tol. Legal</option>
+                <option value="scheduledDate">Planificada Taller</option>
+                <option value="kmRemNom">Km Rest. Nominal</option>
+                <option value="kmRemTol">Km Rest. Tolerancia</option>
+                <option value="status">Estado / Semáforo (Urgencia)</option>
+                <option value="projectedOdo">Odómetro Proyectado</option>
+              </select>
+              <button type="button" id="audit-sort-dir-btn" onclick="toggleAuditSortDir()" title="Cambiar orden ascendente/descendente" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] px-2 py-1 rounded-md border border-slate-700 font-bold flex items-center gap-1 transition">
+                <i class="ph-bold ph-sort-ascending"></i> Menor a mayor
+              </button>
+            </div>
+
+            <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-slate-700 transition font-medium">
+              <i class="ph-bold ph-download-simple"></i> Exportar CSV
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
               <tr>
-                <th class="py-3 px-4">Unidad (Ascendente)</th>
+                <th onclick="clickAuditHeaderSort('unit')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Unidad<span class="audit-sort-ind text-cyan-400" data-sort-key="unit"></span></th>
                 <th class="py-3 px-3">Composición de Coches</th>
                 <th class="py-3 px-3">Serie</th>
-                <th class="py-3 px-3 text-right">Odómetro Proyectado</th>
+                <th onclick="clickAuditHeaderSort('projectedOdo')" class="py-3 px-3 text-right cursor-pointer hover:text-white select-none transition">Odómetro Proyectado<span class="audit-sort-ind text-cyan-400" data-sort-key="projectedOdo"></span></th>
                 <th class="py-3 px-3 text-center">Próx. Rev.</th>
                 <th class="py-3 px-3 text-center">Criterio Limitante</th>
-                <th class="py-3 px-3 text-right">Km Rest. Nom.</th>
-                <th class="py-3 px-3 text-right">Km Rest. Tol.</th>
-                <th class="py-3 px-3 text-center">Fecha Lím. Nom.</th>
-                <th class="py-3 px-3 text-center font-bold text-amber-300">Fecha Lím. Tol. Legal</th>
-                <th class="py-3 px-3 text-center bg-brand-950/30 text-brand-300">Planificada Taller</th>
-                <th class="py-3 px-3 text-right">Días Restantes</th>
-                <th class="py-3 px-3 text-center">Estado / Semáforo</th>
+                <th onclick="clickAuditHeaderSort('kmRemNom')" class="py-3 px-3 text-right cursor-pointer hover:text-white select-none transition">Km Rest. Nom.<span class="audit-sort-ind text-cyan-400" data-sort-key="kmRemNom"></span></th>
+                <th onclick="clickAuditHeaderSort('kmRemTol')" class="py-3 px-3 text-right cursor-pointer hover:text-white select-none transition">Km Rest. Tol.<span class="audit-sort-ind text-cyan-400" data-sort-key="kmRemTol"></span></th>
+                <th onclick="clickAuditHeaderSort('dateLimNom')" class="py-3 px-3 text-center cursor-pointer hover:text-white select-none transition">Fecha Lím. Nom.<span class="audit-sort-ind text-cyan-400" data-sort-key="dateLimNom"></span></th>
+                <th onclick="clickAuditHeaderSort('dateLimTol')" class="py-3 px-3 text-center font-bold text-amber-300 cursor-pointer hover:text-amber-200 select-none transition">Fecha Lím. Tol. Legal<span class="audit-sort-ind text-cyan-400" data-sort-key="dateLimTol"></span></th>
+                <th onclick="clickAuditHeaderSort('scheduledDate')" class="py-3 px-3 text-center bg-brand-950/30 text-brand-300 cursor-pointer hover:text-white select-none transition">Planificada Taller<span class="audit-sort-ind text-cyan-400" data-sort-key="scheduledDate"></span></th>
+                <th onclick="clickAuditHeaderSort('effDays')" class="py-3 px-3 text-right cursor-pointer hover:text-white select-none transition">Días Restantes<span class="audit-sort-ind text-cyan-400" data-sort-key="effDays"></span></th>
+                <th onclick="clickAuditHeaderSort('status')" class="py-3 px-3 text-center cursor-pointer hover:text-white select-none transition">Estado / Semáforo<span class="audit-sort-ind text-cyan-400" data-sort-key="status"></span></th>
                 <th class="py-3 px-4 text-center">Acciones Rápidas</th>
               </tr>
             </thead>
@@ -936,6 +958,8 @@
     let currentGanttRev = 'ALL';
     let currentMatrixSeries = 'S.8100x4';
     let configActiveSeries = 'S.8100x4';
+	let auditSortBy = 'unit';
+    let auditSortDir = 'asc';
 
     let currentModalUnit = null;
     let currentModalRev = null;
@@ -994,6 +1018,19 @@
       if (num >= 1101 && num <= 1105) return 'S.1100';
       if (num >= 9101 && num <= 9106) return 'S.9100';
       return 'S.8100x4';
+    }
+	
+	function getValidScheduledDate(train, revCalc, primaryCalc) {
+      if (!revCalc) return null;
+      const candidate = (train.scheduledDates && train.scheduledDates[revCalc.rev]) ||
+                        (primaryCalc && revCalc.rev === primaryCalc.rev && train.scheduledDate) ||
+                        null;
+      if (!candidate) return null;
+      // Descartar automáticamente si es anterior o igual a la última intervención efectiva
+      if (revCalc.effDateStr && parseISODateOnly(candidate).getTime() <= parseISODateOnly(revCalc.effDateStr).getTime()) {
+        return null;
+      }
+      return candidate;
     }
 
     function calculateTrain(train, refDateStr) {
@@ -1141,10 +1178,9 @@
       // Ordenar todas las intervenciones calculadas por fecha límite nominal ascendente
       allCalcs.sort((a, b) => parseISODateOnly(a.dateLimNom).getTime() - parseISODateOnly(b.dateLimNom).getTime());
 
-      const scheduledDate = (nextDueCalc && train.scheduledDates && train.scheduledDates[nextDueCalc.rev])
-        || train.scheduledDate
-        || nextDueCalc?.effDueDate
-        || refDateStr;
+      const scheduledDate = getValidScheduledDate(train, nextDueCalc, nextDueCalc)
+      || nextDueCalc?.effDueDate
+      || refDateStr;
 
       let status = 'OPERATIVA';
       let statusLabel = '✅ En Regla';
@@ -1251,7 +1287,7 @@
           const endDateStr = document.getElementById('gantt-end-date')?.value || addDays(refDate, 50);
           const hasRevInRange = t.calcs && t.calcs.some(c => {
             if (!selectedRevs.includes(c.rev)) return false;
-            const schedDate = (t.scheduledDates && t.scheduledDates[c.rev]) || (c.rev === t.calc?.rev && t.scheduledDate) || c.effDueDate;
+            const schedDate = getValidScheduledDate(t, c, t.calc) || c.effDueDate;
             return schedDate >= startDateStr && schedDate <= endDateStr;
           });
           if (!hasRevInRange) return false;
@@ -1517,9 +1553,7 @@
           }
 
           revsToDisplay.forEach(c => {
-            const schedDateForRev = (t.scheduledDates && t.scheduledDates[c.rev]) || 
-                                    (c.rev === t.calc?.rev && t.scheduledDate) || 
-                                    c.effDueDate;
+            const schedDateForRev = getValidScheduledDate(t, c, t.calc) || c.effDueDate;
             const schedDaysFromStart = diffDays(schedDateForRev, startDateStr);
 
             if (dIdx === schedDaysFromStart) {
@@ -1563,14 +1597,127 @@
       }).join('');
     }
 
+    function updateAuditSortUI() {
+      const sel = document.getElementById('audit-sort-select');
+      if (sel) sel.value = auditSortBy;
+
+      const btn = document.getElementById('audit-sort-dir-btn');
+      if (btn) {
+        btn.innerHTML = auditSortDir === 'asc'
+          ? '<i class="ph-bold ph-sort-ascending"></i> Menor a mayor'
+          : '<i class="ph-bold ph-sort-descending"></i> Mayor a menor';
+      }
+
+      document.querySelectorAll('.audit-sort-ind').forEach(el => {
+        const key = el.getAttribute('data-sort-key');
+        el.textContent = (key === auditSortBy) ? (auditSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      });
+    }
+
+    function setAuditSort(field) {
+      auditSortBy = field;
+      auditSortDir = 'asc';
+      updateAuditSortUI();
+      renderApp();
+    }
+
+    function toggleAuditSortDir() {
+      auditSortDir = (auditSortDir === 'asc') ? 'desc' : 'asc';
+      updateAuditSortUI();
+      renderApp();
+    }
+
+    function clickAuditHeaderSort(field) {
+      if (auditSortBy === field) {
+        toggleAuditSortDir();
+      } else {
+        auditSortBy = field;
+        auditSortDir = 'asc';
+        updateAuditSortUI();
+        renderApp();
+      }
+    }
+
+    function sortAuditItems(items) {
+      const dir = auditSortDir === 'asc' ? 1 : -1;
+      const statusRank = { VENCIDA: 0, CRITICO: 1, ATENCION: 2, OPERATIVA: 3 };
+
+      const compareNullableNum = (valA, valB) => {
+        const aNull = (valA === null || valA === undefined || Number.isNaN(valA));
+        const bNull = (valB === null || valB === undefined || Number.isNaN(valB));
+        if (aNull && bNull) return 0;
+        if (aNull) return 1;
+        if (bNull) return -1;
+        return (valA - valB) * dir;
+      };
+
+      return [...items].sort((a, b) => {
+        if (auditSortBy === 'unit') {
+          return (unitToNumber(a.unit) - unitToNumber(b.unit)) * dir;
+        }
+        if (auditSortBy === 'projectedOdo') {
+          const res = compareNullableNum(a.projectedOdo, b.projectedOdo);
+          return res !== 0 ? res : unitToNumber(a.unit) - unitToNumber(b.unit);
+        }
+
+        if (!a.calc && !b.calc) return unitToNumber(a.unit) - unitToNumber(b.unit);
+        if (!a.calc) return 1;
+        if (!b.calc) return -1;
+
+        let res = 0;
+        switch (auditSortBy) {
+          case 'effDays':
+            res = compareNullableNum(a.calc.effDays, b.calc.effDays);
+            break;
+          case 'dateLimNom':
+            res = compareNullableNum(
+              parseISODateOnly(a.calc.dateLimNom).getTime(),
+              parseISODateOnly(b.calc.dateLimNom).getTime()
+            );
+            break;
+          case 'dateLimTol':
+            res = compareNullableNum(
+              parseISODateOnly(a.calc.dateLimTol).getTime(),
+              parseISODateOnly(b.calc.dateLimTol).getTime()
+            );
+            break;
+          case 'scheduledDate':
+            res = compareNullableNum(
+              parseISODateOnly(a.scheduledDate).getTime(),
+              parseISODateOnly(b.scheduledDate).getTime()
+            );
+            break;
+          case 'kmRemNom':
+            res = compareNullableNum(a.calc.kmRemNom, b.calc.kmRemNom);
+            break;
+          case 'kmRemTol':
+            res = compareNullableNum(a.calc.kmRemTol, b.calc.kmRemTol);
+            break;
+          case 'status':
+            res = ((statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9)) * dir;
+            if (res === 0) {
+              res = parseISODateOnly(a.calc.dateLimTol).getTime() - parseISODateOnly(b.calc.dateLimTol).getTime();
+            }
+            break;
+          default:
+            res = (unitToNumber(a.unit) - unitToNumber(b.unit)) * dir;
+        }
+
+        return res !== 0 ? res : unitToNumber(a.unit) - unitToNumber(b.unit);
+      });
+    }
+
     function renderAuditTable(items) {
+      updateAuditSortUI();
       const tbody = document.getElementById('audit-table-body');
       if (items.length === 0) {
         tbody.innerHTML = '<tr><td colspan="14" class="text-center py-6 text-slate-500">No se encontraron unidades</td></tr>';
         return;
       }
 
-      tbody.innerHTML = items.map(t => {
+      const sortedItems = sortAuditItems(items);
+
+      tbody.innerHTML = sortedItems.map(t => {
         const c = t.calc;
         if (!c) return '';
 
@@ -1685,9 +1832,7 @@
 
       const c = calculateTrain(train, refDate);
       const revData = (c.calcs || []).find(x => x.rev === rev) || c.calc;
-      const currentRevSched = (train.scheduledDates && train.scheduledDates[rev]) || 
-                              (rev === c.calc?.rev && train.scheduledDate) || 
-                              revData?.effDueDate || refDate;
+      const currentRevSched = getValidScheduledDate(train, revData, c.calc) || revData?.effDueDate || refDate;
 
       document.getElementById('click-unit-name').textContent = formatUnitDisplay(unit);
       document.getElementById('click-comp-info').textContent = train.composition || COMPOSICIONES[unit] || '-';
@@ -1749,6 +1894,9 @@
         targetLvl.absorbs.forEach(lowerCode => {
           train.hist[lowerCode] = { km: execOdo, date: refDate };
           if (train.scheduledDates) delete train.scheduledDates[lowerCode];
+          if (calcTrain.calc && lowerCode === calcTrain.calc.rev) {
+            train.scheduledDate = null;
+          }
         });
       }
 
@@ -1885,6 +2033,7 @@
           if (!train) return;
           if (!train.hist) train.hist = {};
 
+          let unitChanged = false;
           const inputs = tr.querySelectorAll('input.mat-cell');
           inputs.forEach(inp => {
             const rev = inp.getAttribute('data-rev');
@@ -1893,12 +2042,25 @@
 
             if (!train.hist[rev]) train.hist[rev] = { km: null, date: null };
             if (field === 'km') {
-              train.hist[rev].km = val ? parseInt(val, 10) : null;
+              const prevKm = (train.hist[rev].km !== null && train.hist[rev].km !== undefined && train.hist[rev].km !== '')
+                ? Number(train.hist[rev].km)
+                : null;
+              const parsedKm = val !== '' ? parseInt(val, 10) : null;
+              const newKm = (parsedKm !== null && !Number.isNaN(parsedKm)) ? parsedKm : null;
+              if (prevKm !== newKm) unitChanged = true;
+              train.hist[rev].km = newKm;
             } else {
-              train.hist[rev].date = val || null;
+              const prevDate = train.hist[rev].date || null;
+              const newDate = val || null;
+              if (prevDate !== newDate) unitChanged = true;
+              train.hist[rev].date = newDate;
             }
           });
-          train.scheduledDate = null;
+
+          if (unitChanged) {
+            train.scheduledDate = null;
+            train.scheduledDates = {};
+          }
         });
       };
 
@@ -1907,7 +2069,7 @@
 
       saveState();
       renderMatrixView();
-      showToast('Matriz de revisiones guardada y ciclos anidados recalculados.');
+      showToast('Matriz de revisiones guardada y bloques del Gantt recolocados.');
     }
 
     function openPasteSeriesModal(type) {
@@ -1960,6 +2122,7 @@
           }
         }
         train.scheduledDate = null;
+		train.scheduledDates = {};
         count++;
       });
 
@@ -2314,6 +2477,7 @@
                   if (row[3]) train.date = parseDateFlexible(row[3]);
                   if (row[4]) train.rate = parseInt(row[4], 10) || train.rate;
                   train.scheduledDate = row[5] ? parseDateFlexible(row[5]) : null;
+				  train.scheduledDates = {};
                 }
                 updatedCount++;
               }
@@ -2398,8 +2562,7 @@
 
       sortedFleet.forEach(t => {
         const calcObj = calculateTrain(t, refDate);
-        const manualRevDate = (calcObj.calc && t.scheduledDates) ? t.scheduledDates[calcObj.calc.rev] : null;
-        const schedGantt = manualRevDate || t.scheduledDate || '';
+        const schedGantt = getValidScheduledDate(t, calcObj.calc, calcObj.calc) || '';
 
         flotaRows.push([
           t.unit,
